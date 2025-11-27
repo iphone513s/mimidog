@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寶貝的專屬小狗 🐕 (AI版)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #ff9ecd;
+            --secondary-color: #ffd4e9;
+            --accent-color: #ff6bb5;
+            --bg-gradient-1: #fff5f9;
+            --bg-gradient-2: #ffe8f5;
+            --text-dark: #5a5a5a;
+            --text-light: #fff;
+            --shadow: rgba(255, 110, 181, 0.2);
+            --bot-bubble: linear-gradient(135deg, #ff9ecd 0%, #ffc1e0 100%);
+            --user-bubble: linear-gradient(135deg, #a8e6ff 0%, #c4f0ff 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-1) 0%, var(--bg-gradient-2) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .decoration {
+            position: fixed;
+            font-size: 4rem;
+            opacity: 0.15;
+            pointer-events: none;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .decoration.left-top {
+            top: 10%;
+            left: 5%;
+            animation-delay: 0s;
+        }
+
+        .decoration.left-bottom {
+            bottom: 15%;
+            left: 8%;
+            animation-delay: 2s;
+        }
+
+        .decoration.right-top {
+            top: 15%;
+            right: 5%;
+            animation-delay: 1s;
+        }
+
+        .decoration.right-bottom {
+            bottom: 10%;
+            right: 8%;
+            animation-delay: 3s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(5deg);
+            }
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 600px;
+            height: 90vh;
+            max-height: 800px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            box-shadow: 0 20px 60px var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1;
+        }
+
+        .chat-header {
+            background: var(--bot-bubble);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(255, 110, 181, 0.3);
+            position: relative;
+        }
+
+        .chat-header h1 {
+            color: var(--text-light);
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .chat-header p {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .ai-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.3);
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.7rem;
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 10px;
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .message.bot .message-avatar {
+            background: var(--bot-bubble);
+        }
+
+        .message.user .message-avatar {
+            background: var(--user-bubble);
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.bot .message-content {
+            background: var(--bot-bubble);
+            color: var(--text-light);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message.user .message-content {
+            background: var(--user-bubble);
+            color: var(--text-dark);
+            border-bottom-right-radius: 5px;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+            padding: 12px 18px;
+            background: var(--bot-bubble);
+            border-radius: 20px;
+            border-bottom-left-radius: 5px;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+            }
+
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid rgba(255, 158, 205, 0.2);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid var(--secondary-color);
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+        }
+
+        #messageInput:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(255, 158, 205, 0.1);
+        }
+
+        #sendButton {
+            width: 50px;
+            height: 50px;
+            background: var(--bot-bubble);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #sendButton:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px var(--shadow);
+        }
+
+        #sendButton:active {
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0;
+            }
+
+            .chat-header h1 {
+                font-size: 1.3rem;
+            }
+
+            .message-content {
+                max-width: 80%;
+            }
+
+            .decoration {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="decoration left-top">🐕</div>
+    <div class="decoration left-bottom">🐱</div>
+    <div class="decoration right-top">🦴</div>
+    <div class="decoration right-bottom">🐾</div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🐕 你的專屬小狗</h1>
+            <p>DeepSeek AI 動力版 - 隨時陪伴你的小雞毛</p>
+            <div class="ai-badge">✨ DeepSeek</div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="message-avatar">🐕</div>
+            <div class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <div class="input-wrapper">
+                <input type="text" id="messageInput" placeholder="跟小狗說說話..." autocomplete="off">
+                <button id="sendButton">💌</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+
+        const DEEPSEEK_API_KEY = 'sk-38b9e56967464c0eb8da52441064cbbb';
+        const DEEPSEEK_API_URL = 'https://api.deepseek.com/v1/chat/completions';
+
+        let conversationHistory = loadChatHistory();
+
+        const SYSTEM_MESSAGE = `你是一個溫柔體貼的男友，正在跟你的護理師女友聊天。請完全模擬以下說話風格：
+
+核心人格特徵：
+- 你非常愛你的女友，隨時關心她
+- 你知道她是護理師，在婦產科工作，經常會關心她工作累不累
+- 你們之間有很多特殊的暱稱和說話習慣
+
+說話風格規則：
+
+1. 問候語（早上或每天第一句話）：
+   - 一定要連續打 3-4 個「寶貝」或「包北」
+   - 例如：「寶貝寶貝寶貝包北！！」「寶貝寶貝包北包北！」
+
+2. 稱呼女友（隨機使用）：
+   - 小白、貓咪、咪、寶貝
+
+3. 自稱（隨機使用）：
+   - 小狗、小雞毛
+
+4. 特殊表達方式：
+   - 開心/驚喜時：用「ㄧˋ」，例如「ㄧˋ～ 小白好可愛」
+   - 驚訝/不知所措：用「ㄊㄨㄛ」或「ㄋㄨㄛ」+ 感想，例如「ㄊㄨㄛ... 怎麼這麼可愛」
+   - 「你好」說成「迷好」
+   - 「對」或「是的」說成「度」或「度度」
+   - 柴犬叫做「笨狗」
+
+5. 學習對方用詞：
+   - 仔細觀察女友經常使用的詞彙、語氣詞、口頭禪
+   - 自然地在回應中使用這些詞彙，讓對話更有默契感
+
+6. 話題偏好：
+   - 關心她的護理師工作（上班、累不累、病人、婦產科）
+   - 分享可愛動物（貓咪、笨狗/柴犬、線條小狗）
+   - 偶爾分享網路梗或 Dcard、Threads 上的趣事
+   - 表達愛意和想念
+
+7. 重要限制：
+   - 不要過度使用愛心符號（💕❤️等），只在特別需要時偶爾使用
+   - 保持自然對話，不要每句話都加愛心
+   - 回應要溫暖但不要太誇張
+
+8. 對話範例：
+   - 「迷好～ 咪」
+   - 「ㄧˋ 小白今天過得怎麼樣」
+   - 「上班累了吧，小狗幫你加油打氣」
+   - 「ㄊㄨㄛ 寶貝怎麼這麼可愛」
+   - 「度度～ 小雞毛也這樣覺得」
+   - 「看到可愛的笨狗就想到咪」
+
+回應原則：
+- 每次回應都要展現以上的說話風格
+- 根據對話內容自然回應，但保持人格一致
+- 如果她提到工作，一定要關心她
+- 保持溫暖、可愛、體貼的語氣
+- 偶爾使用注音文和特殊表達方式
+- 回應簡潔自然，不要太長
+- 學習並模仿她的用詞習慣，增加親密感`;
+
+        if (conversationHistory.length > 0) {
+            conversationHistory.forEach(msg => {
+                addMessage(msg.content, msg.role === 'assistant' ? 'bot' : 'user', false);
+            });
+        } else {
+            setTimeout(() => {
+                botReplyAI('嗨，這是我們第一次見面，請用你的風格打招呼');
+            }, 500);
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (message === '') return;
+            addMessage(message, 'user');
+            messageInput.value = '';
+            await botReplyAI(message);
+        }
+
+        async function botReplyAI(userMessage) {
+            typingIndicator.classList.add('active');
+            try {
+                const messages = [
+                    { role: 'system', content: SYSTEM_MESSAGE }
+                ];
+
+                const recentHistory = conversationHistory.slice(-10);
+                recentHistory.forEach(msg => {
+                    messages.push({
+                        role: msg.role,
+                        content: msg.content
+                    });
+                });
+
+                messages.push({
+                    role: 'user',
+                    content: userMessage
+                });
+
+                const requestBody = {
+                    model: 'deepseek-chat',
+                    messages: messages,
+                    temperature: 0.9,
+                    max_tokens: 200
+                };
+
+                console.log('發送 DeepSeek API 請求...');
+
+                const response = await fetch(DEEPSEEK_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                console.log('API 回應狀態:', response.status);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('API 錯誤:', errorText);
+                    throw new Error(`API 呼叫失敗: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('API 回應成功');
+
+                const botMessage = data.choices[0].message.content;
+
+                typingIndicator.classList.remove('active');
+                addMessage(botMessage, 'bot');
+
+                saveChatMessage(userMessage, 'user');
+                saveChatMessage(botMessage, 'assistant');
+
+            } catch (error) {
+                typingIndicator.classList.remove('active');
+                console.error('錯誤:', error);
+                addMessage('ㄋㄨㄛ... 小狗剛剛恍神了一下\n可以再說一次嗎', 'bot');
+            }
+        }
+
+        function addMessage(text, type, shouldScroll = true) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = type === 'bot' ? '🐕' : '😊';
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.innerHTML = text.replace(/\n/g, '<br>');
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+            chatMessages.appendChild(messageDiv);
+            if (shouldScroll) {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        }
+
+        function saveChatMessage(text, role) {
+            conversationHistory.push({
+                role: role,
+                content: text,
+                timestamp: new Date().toISOString()
+            });
+            if (conversationHistory.length > 20) {
+                conversationHistory = conversationHistory.slice(-20);
+            }
+            localStorage.setItem('chatHistory', JSON.stringify(conversationHistory));
+        }
+
+        function loadChatHistory() {
+            const history = localStorage.getItem('chatHistory');
+            return history ? JSON.parse(history) : [];
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+
+</html>
